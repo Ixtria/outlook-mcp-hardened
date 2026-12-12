@@ -35,11 +35,12 @@ function returnsUntrustedContent(toolAlias: string): boolean {
 // preview URLs via $expand, i.e. file content), and for any other URL that
 // carries a `tempauth` token.
 const DOWNLOAD_URL_KEYS = new Set([
-  '@microsoft.graph.downloadUrl',
-  '@content.downloadUrl',
+  '@microsoft.graph.downloadurl',
+  '@content.downloadurl',
   'thumbnails',
 ]);
-const PREAUTH_URL = /[?&]tempauth=/i;
+// tempauth tokens, OneDrive personal content hosts, SharePoint download pages.
+const PREAUTH_URL = /[?&]tempauth=|\.files\.1drv\.com\/|\/download\.aspx/i;
 
 function dropDownloadUrls(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(dropDownloadUrls);
@@ -47,7 +48,7 @@ function dropDownloadUrls(value: unknown): unknown {
   if (value !== null && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value)
-        .filter(([key]) => !DOWNLOAD_URL_KEYS.has(key))
+        .filter(([key]) => !DOWNLOAD_URL_KEYS.has(key.toLowerCase()))
         .map(([key, nested]) => [key, dropDownloadUrls(nested)])
     );
   }
@@ -55,14 +56,17 @@ function dropDownloadUrls(value: unknown): unknown {
 }
 
 function stripPreauthenticatedUrls(text: string): string {
-  if (!/downloadUrl|thumbnails|tempauth=/i.test(text)) return text;
+  if (!/downloadurl|thumbnails|tempauth=|files\.1drv\.com|download\.aspx/i.test(text)) return text;
   try {
     return JSON.stringify(dropDownloadUrls(JSON.parse(text)));
   } catch {
     // Not JSON: never hand a pre-authenticated link over, even partially.
     return text
-      .replace(/"@(microsoft\.graph|content)\.downloadUrl"\s*:\s*"[^"]*"/g, '"redacted":""')
-      .replace(/https?:\/\/[^\s"']*[?&]tempauth=[^\s"']*/gi, '[redacted]');
+      .replace(/"@(microsoft\.graph|content)\.downloadUrl"\s*:\s*"[^"]*"/gi, '"redacted":""')
+      .replace(
+        /https?:\/\/[^\s"']*([?&]tempauth=|\.files\.1drv\.com\/|\/download\.aspx)[^\s"']*/gi,
+        '[redacted]'
+      );
   }
 }
 
