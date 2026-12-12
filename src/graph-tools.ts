@@ -21,8 +21,10 @@ import {
 // (mail bodies, subjects, sender names, attachment filenames, …). For
 // these, the response text is wrapped in <untrusted_content> tags so the
 // LLM sees a clear boundary between operator instructions and payload.
+// HARDENED (ADR-0005): contacts and OneDrive metadata are attacker-reachable
+// too (contact notes, shared file names), so they are wrapped as well.
 function returnsUntrustedContent(toolAlias: string): boolean {
-  return /mail|message/i.test(toolAlias);
+  return /mail|message|contact|drive|file/i.test(toolAlias);
 }
 
 const __filename = fileURLToPath(import.meta.url);

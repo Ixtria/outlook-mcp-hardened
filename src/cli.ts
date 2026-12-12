@@ -50,7 +50,8 @@ program
   )
   .option(
     '--preset <names>',
-    'Use preset tool categories (comma-separated). Available: mail, calendar, all'
+    // HARDENED (ADR-0005): + contacts, files
+    'Use preset tool categories (comma-separated). Available: mail, calendar, contacts, files, all'
   )
   .option('--list-presets', 'List all available presets and exit')
   .option(

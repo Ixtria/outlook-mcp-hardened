@@ -232,6 +232,9 @@ const LOGIN_PROBES: Array<[RegExp, string]> = [
   [/^Mail\.(Read|ReadBasic|ReadWrite)(\.Shared)?$/, '/v1.0/me/mailFolders/inbox?$select=id'],
   [/^Calendars\.(Read|ReadBasic|ReadWrite)(\.Shared)?$/, '/v1.0/me/calendars?$top=1&$select=id'],
   [/^MailboxSettings\.(Read|ReadWrite)$/, '/v1.0/me/mailboxSettings/timeZone'],
+  // HARDENED (ADR-0005): read-only contacts and OneDrive scopes.
+  [/^Contacts\.Read$/, '/v1.0/me/contacts?$top=1&$select=id'],
+  [/^Files\.Read$/, '/v1.0/me/drive?$select=id'],
 ];
 
 function getLoginProbePath(scopes: string[]): string | null {
