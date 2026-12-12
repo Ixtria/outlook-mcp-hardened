@@ -43,6 +43,17 @@ describe('OData nextLink preservation', () => {
     graphClient = new GraphClient(mockAuthManager as any, mockSecrets);
   });
 
+  it('never follows a redirect (egress guard only sees the first URL, ADR-0005)', async () => {
+    const mockFetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('{}', { status: 200 }));
+
+    await graphClient.graphRequest('/me/drives');
+
+    expect(mockFetch.mock.calls[0]![1]).toMatchObject({ redirect: 'error' });
+    mockFetch.mockRestore();
+  });
+
   it('should preserve @odata.nextLink in response while removing other @odata properties', async () => {
     const mockFetch = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(
