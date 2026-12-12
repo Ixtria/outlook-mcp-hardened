@@ -232,6 +232,11 @@ const LOGIN_PROBES: Array<[RegExp, string]> = [
   [/^Mail\.(Read|ReadBasic|ReadWrite)(\.Shared)?$/, '/v1.0/me/mailFolders/inbox?$select=id'],
   [/^Calendars\.(Read|ReadBasic|ReadWrite)(\.Shared)?$/, '/v1.0/me/calendars?$top=1&$select=id'],
   [/^MailboxSettings\.(Read|ReadWrite)$/, '/v1.0/me/mailboxSettings/timeZone'],
+  // HARDENED (ADR-0005): read-only contacts and OneDrive scopes.
+  [/^Contacts\.Read$/, '/v1.0/me/contacts?$top=1&$select=id'],
+  // /me/drives (a list) rather than /me/drive: a work account without a
+  // provisioned OneDrive gets an empty list, not a 404.
+  [/^Files\.Read$/, '/v1.0/me/drives?$top=1&$select=id'],
 ];
 
 function getLoginProbePath(scopes: string[]): string | null {

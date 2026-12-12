@@ -99,7 +99,7 @@ On le renomme en `outlook-mcp-hardened/`, on change l'origin, on branch.
 |---------|--------|
 | `lib/teams-url-parser.ts` | Teams hors scope. |
 | `test/teams-url-parser.test.ts` | Idem. |
-| `test/onedrive-folders.test.ts` | OneDrive hors scope. |
+| `test/onedrive-folders.test.ts` | OneDrive hors scope (lecture seule réintroduite le 2026-12-12, ADR-0005). |
 | `remove-recursive-refs.js` | Script utilitaire upstream, pas nécessaire. |
 | `test-calendar-fix.js`, `test-real-calendar.js` | Scripts de test manuels upstream. |
 | `glama.json` | Listing marketplace Glama — pas pertinent pour nous. |
@@ -293,6 +293,8 @@ Endpoints conservés (~58) :
 - `create-calendar`, `update-calendar`, `delete-calendar`
 
 **Supprimés** : tous les endpoints chat, channel, teams, files, drive, excel, sharepoint, contacts, tasks, todo, onenote, groups, directory, planner (~144 endpoints).
+
+> **2026-12-12 — ADR-0005** : sept endpoints GET réintroduits, contacts (`Contacts.Read`) et OneDrive (`Files.Read`) en lecture seule, sans lecture du contenu des fichiers. Voir `docs/adr/0005-contacts-et-onedrive-en-lecture-seule.md`.
 
 ---
 

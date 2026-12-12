@@ -33,6 +33,12 @@ export function isToolAllowedByPolicy(
   if (method.toUpperCase() === 'GET') {
     return true;
   }
+  // HARDENED (ADR-0005): contacts and OneDrive are read-only. Checked first
+  // so that a name like "create-onedrive-folder" never falls into the mail
+  // branch below (it matches /folder/).
+  if (/contact|drive|file/i.test(toolAlias)) {
+    return false;
+  }
   if (/calendar|event/i.test(toolAlias)) {
     return policy.calendar;
   }

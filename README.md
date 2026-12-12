@@ -8,7 +8,7 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Ixtria/outlook-mcp-hardened/badge)](https://scorecard.dev/viewer/?uri=github.com/Ixtria/outlook-mcp-hardened)
 [![Security audit](https://img.shields.io/badge/security-see%20SECURITY.md-informational.svg)](./SECURITY.md)
 
-A **security-hardened**, **client-agnostic** Model Context Protocol (MCP) server for **Microsoft Outlook** (Mail + Calendar). Designed for self-hosting by independent professionals, small teams, and anyone who needs Outlook through MCP **without trusting a third-party SaaS bridge**.
+A **security-hardened**, **client-agnostic** Model Context Protocol (MCP) server for **Microsoft Outlook** (Mail + Calendar, plus read-only Contacts and OneDrive — [ADR-0005](./docs/adr/0005-contacts-et-onedrive-en-lecture-seule.md)). Designed for self-hosting by independent professionals, small teams, and anyone who needs Outlook through MCP **without trusting a third-party SaaS bridge**.
 
 > ✅ **v0.4.0 released 2026-08-02** — cycle de remédiation post-audit stratégique complet : **37/37 tickets fermés**, 536 tests comportementaux (+145), `--max-warnings 0` enforced, CI + Security + Scorecard + ZAP verts. Détails complets dans le [CHANGELOG](./CHANGELOG.md#040--2026-08-02--remédiation-post-audit-stratégique). Posture **OSS solo-mainteneur security-serious** défendable ; posture nFADP **self-attestée** documentée sans engagement légal ([`docs/COMPLIANCE-nFADP.md`](./docs/COMPLIANCE-nFADP.md)).
 
@@ -22,8 +22,8 @@ Apache-2.0, no telemetry, no phone-home, OS keychain for tokens, audited egress 
 
 | | upstream `ms-365-mcp-server` | `@ixtria/outlook-mcp-hardened` |
 |---|---|---|
-| Scope | Mail, Calendar, Files, Excel, Teams, SharePoint, OneNote, Planner, Contacts, To-Do, Directory | **Mail + Calendar only** |
-| Endpoints | 202 | **58** (filtered at build time, whitelisted in `endpoints.json`) |
+| Scope | Mail, Calendar, Files, Excel, Teams, SharePoint, OneNote, Planner, Contacts, To-Do, Directory | **Mail + Calendar**, plus Contacts and OneDrive **read-only** (no file content download) |
+| Endpoints | 202 | **62** (filtered at build time, whitelisted in `endpoints.json`) |
 | Default write policy | write tools registered | **read-only by default** — `--enable-send` / `--enable-write` opt-in required |
 | Outbound network | trust the network | **hardcoded allowlist** : `login.microsoftonline.com`, `graph.microsoft.com`. Any other fetch → `EgressViolationError` |
 | Token storage | env var or file | **OS keychain** (`keytar`) when available, file fallback with restricted perms |
@@ -67,6 +67,8 @@ outlook-mcp-hardened --enable-send     # Mail.Send + Mail.ReadWrite tools
 outlook-mcp-hardened --enable-write    # Calendars.ReadWrite tools
 outlook-mcp-hardened --enable-send --enable-write
 ```
+
+Contacts (`Contacts.Read`) and OneDrive (`Files.Read`) tools are read-only: no flag unlocks a write on them. They are **opt-in**: without `--preset` or `--enabled-tools`, only mail + calendar are served and no new Microsoft permission is requested. Enable them with `--preset mail,calendar,contacts,files` (or `--preset all`), then re-run `--login` to consent.
 
 ## Security posture
 

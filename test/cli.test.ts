@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseArgs } from '../src/cli.js';
+import { getCombinedPresetPattern } from '../src/tool-categories.js';
 
 vi.mock('commander', () => {
   // Vitest 4 requires the mocked Command to be a real constructor (i.e.
@@ -39,7 +40,9 @@ describe('CLI Module', () => {
   describe('parseArgs', () => {
     it('should return command options', () => {
       const result = parseArgs();
-      expect(result).toEqual({ file: 'test.xlsx' });
+      // ADR-0005: without --preset / --enabled-tools, only mail + calendar
+      // (contacts and OneDrive are opt-in).
+      expect(result).toEqual({ file: 'test.xlsx', enabledTools: getCombinedPresetPattern(['mail', 'calendar']) });
     });
   });
 });
