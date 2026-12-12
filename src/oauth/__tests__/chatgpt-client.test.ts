@@ -31,9 +31,13 @@ describe("parseChatGptRedirectUris", () => {
     expect(parseChatGptRedirectUris(" , ").size).toBe(0);
   });
 
-  it("accepts the per-connector callback and the stable callback, exact", () => {
-    const uris = parseChatGptRedirectUris(` ${CALLBACK} , ${STABLE} `);
-    expect([...uris].sort()).toEqual([CALLBACK, STABLE].sort());
+  it("accepts the per-connector callback, exact", () => {
+    const uris = parseChatGptRedirectUris(` ${CALLBACK} , `);
+    expect([...uris]).toEqual([CALLBACK]);
+  });
+
+  it("refuses the stable callback shared by every ChatGPT connector", () => {
+    expect(() => parseChatGptRedirectUris(`${CALLBACK},${STABLE}`)).toThrow(/entry #2/);
   });
 
   it("normalizes the host case like the /authorize validator", () => {

@@ -26,7 +26,8 @@ autre client.
 `https://chatgpt.com/connector/oauth/<callback_id>`. L'URI stable
 `https://chatgpt.com/connector_platform_oauth_redirect` n'est utilisée que si le serveur
 d'autorisation renvoie un paramètre `iss` conforme à la RFC 9207, ce qu'un proxy vers Microsoft
-ne peut pas faire (Microsoft répond au callback, pas nous). Il faut donc **créer le connecteur
+ne peut pas faire (Microsoft répond au callback, pas nous). Elle est commune à tous les
+connecteurs ChatGPT : le serveur la **refuse** au démarrage. Il faut donc **créer le connecteur
 d'abord**, puis déclarer son URI.
 
 ## Ce qu'Infra doit fournir
@@ -55,7 +56,7 @@ d'Infisical) :
 | `OUTLOOK_MCP_ENABLE_SEND`, `OUTLOOK_MCP_ENABLE_WRITE` | écriture mail / calendrier (désactivées par défaut) | non |
 
 `OUTLOOK_MCP_CHATGPT_REDIRECT_URIS` n'accepte que des callbacks ChatGPT exacts
-(`https://chatgpt.com/connector/oauth/<id>` ou l'URI stable ci-dessus) : toute autre valeur
+(`https://chatgpt.com/connector/oauth/<id>` uniquement ; l'URI stable ci-dessus est refusée) : toute autre valeur
 **empêche le démarrage** au lieu d'ouvrir l'allowlist. Au démarrage, le journal indique
 `OAuth registered clients admitted` avec `chatgpt_admitted: true|false`.
 

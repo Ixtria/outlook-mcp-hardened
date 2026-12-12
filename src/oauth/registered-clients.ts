@@ -101,7 +101,9 @@ const REGISTERED_CLIENTS: ReadonlyMap<string, RegisteredClient> = new Map([
  */
 export const CHATGPT_REDIRECT_URIS_ENV = 'OUTLOOK_MCP_CHATGPT_REDIRECT_URIS';
 
-const CHATGPT_STABLE_REDIRECT_URI = 'https://chatgpt.com/connector_platform_oauth_redirect';
+// The stable `connector_platform_oauth_redirect` is REFUSED : shared by every
+// ChatGPT connector of every account, it would admit any ChatGPT user, and it
+// is meant for RFC 9207 servers only (contradictoire 2026-12-12, P1-1).
 // callback_id : RFC 3986 unreserved characters only, 1..128. Normalized input
 // (lowercased host, query/fragment preserved) must match the whole string.
 const CHATGPT_CALLBACK_REDIRECT_URI = /^https:\/\/chatgpt\.com\/connector\/oauth\/[A-Za-z0-9._~-]{1,128}$/;
@@ -114,18 +116,16 @@ const CHATGPT_CALLBACK_REDIRECT_URI = /^https:\/\/chatgpt\.com\/connector\/oauth
 export function parseChatGptRedirectUris(raw: string | undefined): ReadonlySet<string> {
   const uris = new Set<string>();
   if (!raw) return uris;
-  for (const entry of raw.split(',')) {
+  for (const [index, entry] of raw.split(',').entries()) {
     const trimmed = entry.trim();
     if (trimmed === '') continue;
     const normalized = normalizeRedirectUri(trimmed);
-    const isChatGpt =
-      normalized !== null &&
-      (normalized === CHATGPT_STABLE_REDIRECT_URI || CHATGPT_CALLBACK_REDIRECT_URI.test(normalized));
+    const isChatGpt = normalized !== null && CHATGPT_CALLBACK_REDIRECT_URI.test(normalized);
     if (!isChatGpt) {
       throw new Error(
-        `${CHATGPT_REDIRECT_URIS_ENV}: entry #${uris.size + 1} is not a ChatGPT OAuth callback ` +
-          `(expected https://chatgpt.com/connector/oauth/<callback_id> or ` +
-          `${CHATGPT_STABLE_REDIRECT_URI}, exact, no query/fragment). See docs/CHATGPT.md.`
+        `${CHATGPT_REDIRECT_URIS_ENV}: entry #${index + 1} is not a ChatGPT per-connector OAuth ` +
+          `callback (expected https://chatgpt.com/connector/oauth/<callback_id>, exact, ` +
+          `no query/fragment). See docs/CHATGPT.md.`
       );
     }
     uris.add(normalized);
