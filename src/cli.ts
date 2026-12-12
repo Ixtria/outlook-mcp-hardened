@@ -160,6 +160,14 @@ export function parseArgs(): CommandOptions {
     options.enabledTools = process.env.ENABLED_TOOLS;
   }
 
+  // HARDENED (ADR-0005): contacts and OneDrive are opt-in (--preset contacts,
+  // files or all). Requesting Contacts.Read/Files.Read by default would make
+  // the silent token acquisition of every existing install fail (cache
+  // consented for mail + calendar only), mail included.
+  if (!options.enabledTools) {
+    options.enabledTools = getCombinedPresetPattern(['mail', 'calendar']);
+  }
+
   if (process.env.MS365_MCP_ORG_MODE === 'true' || process.env.MS365_MCP_ORG_MODE === '1') {
     options.orgMode = true;
   }

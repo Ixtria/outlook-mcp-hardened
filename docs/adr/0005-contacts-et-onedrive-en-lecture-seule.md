@@ -54,7 +54,7 @@ La lecture du contenu attend un arbitrage séparé (voir « Alternatives »).
 
 ### Négatives
 
-- **Nouveau consentement Microsoft** : les droits demandés par défaut gagnent `Contacts.Read` et `Files.Read`. Un compte déjà connecté devra refaire `--login` (device code) et consentir. Pour l'éviter : `--preset mail,calendar`.
+- **Nouveau consentement Microsoft, sur demande seulement** (amendé à l'intégration, contradictoire du 2026-12-12, P0) : sans `--preset` ni `--enabled-tools`, le serveur ne sert que mail et calendrier et ne demande aucun droit nouveau. Demander `Contacts.Read` et `Files.Read` par défaut aurait fait échouer l'acquisition silencieuse de jeton de toute installation existante, mail compris. Pour les activer : `--preset mail,calendar,contacts,files` (ou `all`), puis `--login` pour consentir.
 - Le principe 1 de `CLAUDE.md` (« Mail + Calendar uniquement ») et `config/peers.json` d'agent-hub (`non-outlook-m365-surfaces`) ne sont plus exacts ; ils sont hors du périmètre de cette branche.
 
 ### Risques résiduels

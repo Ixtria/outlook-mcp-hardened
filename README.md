@@ -68,7 +68,7 @@ outlook-mcp-hardened --enable-write    # Calendars.ReadWrite tools
 outlook-mcp-hardened --enable-send --enable-write
 ```
 
-Contacts (`Contacts.Read`) and OneDrive (`Files.Read`) tools are read-only: no flag unlocks a write on them. To keep the pre-ADR-0005 consent (no new Microsoft permission), run with `--preset mail,calendar`.
+Contacts (`Contacts.Read`) and OneDrive (`Files.Read`) tools are read-only: no flag unlocks a write on them. They are **opt-in**: without `--preset` or `--enabled-tools`, only mail + calendar are served and no new Microsoft permission is requested. Enable them with `--preset mail,calendar,contacts,files` (or `--preset all`), then re-run `--login` to consent.
 
 ## Security posture
 
