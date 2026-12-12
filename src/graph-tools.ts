@@ -27,6 +27,34 @@ function returnsUntrustedContent(toolAlias: string): boolean {
   return /mail|message|contact|drive|file/i.test(toolAlias);
 }
 
+// HARDENED (ADR-0005): `@microsoft.graph.downloadUrl` is a pre-authenticated
+// link to a file's CONTENT, usable without a token by anyone holding it. The
+// content read is deliberately not offered (302 outside graph.microsoft.com),
+// so the link must not reach the LLM either. Removed at any depth.
+const DOWNLOAD_URL_KEY = '@microsoft.graph.downloadUrl';
+
+function dropDownloadUrls(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(dropDownloadUrls);
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => key !== DOWNLOAD_URL_KEY)
+        .map(([key, nested]) => [key, dropDownloadUrls(nested)])
+    );
+  }
+  return value;
+}
+
+function stripPreauthenticatedUrls(text: string): string {
+  if (!text.includes(DOWNLOAD_URL_KEY)) return text;
+  try {
+    return JSON.stringify(dropDownloadUrls(JSON.parse(text)));
+  } catch {
+    // Not JSON: never hand a pre-authenticated link over, even partially.
+    return text.replace(/"@microsoft\.graph\.downloadUrl"\s*:\s*"[^"]*"/g, '"redacted":""');
+  }
+}
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -214,13 +242,27 @@ async function executeGraphTool(
           case 'Path': {
             // Check if this parameter should skip URL encoding (for function-style API calls)
             const shouldSkipEncoding = config?.skipEncoding?.includes(paramName) ?? false;
+            // HARDENED (ADR-0005): a value spliced into an OData string literal
+            // ('{q}') must double its single quotes, or it closes the literal
+            // and rewrites the expression (encodeURIComponent keeps "'").
+            // HARDENED (ADR-0005): '.' and '..' are path segments the URL
+            // parser collapses (`..` would climb out of /drives/{id}/items/).
+            if (paramValue === '.' || paramValue === '..') {
+              throw new Error(`Invalid value for path parameter ${paramName}`);
+            }
+            const inODataLiteral = [paramName, camelCaseParamName].some(
+              (name) => path.includes(`'{${name}}'`) || path.includes(`':${name}'`)
+            );
+            const rawValue = inODataLiteral
+              ? String(paramValue).replace(/'/g, "''")
+              : (paramValue as string);
             // Use encodeURIComponent but preserve '=' which is valid in path segments (RFC 3986)
             // and commonly appears in Microsoft Graph base64-encoded resource IDs.
             // Without this, IDs like "AAMk...AAA=" become "AAMk...AAA%3D" causing 404 errors.
             // First we encode, then unencode. Crazy, check out https://github.com/Softeria/ms-365-mcp-server/issues/245
             const encodedValue = shouldSkipEncoding
-              ? (paramValue as string)
-              : encodeURIComponent(paramValue as string).replace(/%3D/g, '=');
+              ? rawValue
+              : encodeURIComponent(rawValue).replace(/%3D/g, '=');
 
             // Replace both the original param name and the camelCase variant
             // to handle {message-id} (endpoints.json) and :messageId (generated client) formats
@@ -480,10 +522,13 @@ async function executeGraphTool(
     const shouldWrap = !response.isError && returnsUntrustedContent(tool.alias);
 
     // Convert McpResponse to CallToolResult with the correct structure
-    const content: ContentItem[] = response.content.map((item) => ({
-      type: 'text' as const,
-      text: shouldWrap ? wrapUntrusted(item.text) : item.text,
-    }));
+    const content: ContentItem[] = response.content.map((item) => {
+      const text = stripPreauthenticatedUrls(item.text);
+      return {
+        type: 'text' as const,
+        text: shouldWrap ? wrapUntrusted(text) : text,
+      };
+    });
 
     return {
       content,

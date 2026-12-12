@@ -212,4 +212,52 @@ describe('ADR-0005 — registered tools', () => {
     expect(requestedPath).not.toContain('?a=b');
     expect(requestedPath).toContain('%2F');
   });
+
+  it('search-onedrive-files doubles single quotes inside the OData literal', async () => {
+    const graphRequest = vi.fn().mockResolvedValue({
+      content: [{ type: 'text', text: JSON.stringify({ value: [] }) }],
+    });
+    const tools = register(graphRequest);
+    await tools.get('search-onedrive-files')!.handler({ driveId: 'd1', q: "l'année" });
+    const [requestedPath] = graphRequest.mock.calls[0]!;
+    expect(requestedPath).toContain("search(q='l''ann%C3%A9e')");
+  });
+
+  it('removes pre-authenticated download links before the response reaches the LLM', async () => {
+    const graphRequest = vi.fn().mockResolvedValue({
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify({
+            value: [
+              {
+                name: 'budget.xlsx',
+                '@microsoft.graph.downloadUrl': 'https://x.sharepoint.com/download?tempauth=abc',
+                children: [{ '@microsoft.graph.downloadUrl': 'https://y.example/z' }],
+              },
+            ],
+          }),
+        },
+      ],
+    });
+    const tools = register(graphRequest);
+    const out = (await tools.get('list-folder-files')!.handler({
+      driveId: 'd1',
+      driveItemId: 'i1',
+    })) as { content: Array<{ text: string }> };
+    expect(out.content[0]!.text).toContain('budget.xlsx');
+    expect(out.content[0]!.text).not.toContain('downloadUrl');
+    expect(out.content[0]!.text).not.toContain('tempauth');
+  });
+
+  it.each([['.'], ['..']])('refuses %s as a path parameter (no segment climbing)', async (id) => {
+    const graphRequest = vi.fn();
+    const tools = register(graphRequest);
+    const out = (await tools.get('get-drive-item')!.handler({
+      driveId: 'd1',
+      driveItemId: id,
+    })) as { content: Array<{ text: string }> };
+    expect(graphRequest).not.toHaveBeenCalled();
+    expect(out.content[0]!.text).toContain('Invalid value for path parameter');
+  });
 });
