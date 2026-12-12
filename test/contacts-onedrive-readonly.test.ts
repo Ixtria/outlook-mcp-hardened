@@ -233,7 +233,9 @@ describe('ADR-0005 — registered tools', () => {
               {
                 name: 'budget.xlsx',
                 '@microsoft.graph.downloadUrl': 'https://x.sharepoint.com/download?tempauth=abc',
-                children: [{ '@microsoft.graph.downloadUrl': 'https://y.example/z' }],
+                children: [{ '@content.downloadUrl': 'https://y.example/z' }],
+                thumbnails: [{ large: { url: 'https://t.example/thumb' } }],
+                webUrl: 'https://other.example/x?tempauth=xyz',
               },
             ],
           }),
@@ -248,6 +250,8 @@ describe('ADR-0005 — registered tools', () => {
     expect(out.content[0]!.text).toContain('budget.xlsx');
     expect(out.content[0]!.text).not.toContain('downloadUrl');
     expect(out.content[0]!.text).not.toContain('tempauth');
+    expect(out.content[0]!.text).not.toContain('y.example');
+    expect(out.content[0]!.text).not.toContain('t.example');
   });
 
   it.each([['.'], ['..']])('refuses %s as a path parameter (no segment climbing)', async (id) => {

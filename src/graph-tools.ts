@@ -31,14 +31,23 @@ function returnsUntrustedContent(toolAlias: string): boolean {
 // link to a file's CONTENT, usable without a token by anyone holding it. The
 // content read is deliberately not offered (302 outside graph.microsoft.com),
 // so the link must not reach the LLM either. Removed at any depth.
-const DOWNLOAD_URL_KEY = '@microsoft.graph.downloadUrl';
+// Same for the legacy `@content.downloadUrl` key, for `thumbnails` (tokenless
+// preview URLs via $expand, i.e. file content), and for any other URL that
+// carries a `tempauth` token.
+const DOWNLOAD_URL_KEYS = new Set([
+  '@microsoft.graph.downloadUrl',
+  '@content.downloadUrl',
+  'thumbnails',
+]);
+const PREAUTH_URL = /[?&]tempauth=/i;
 
 function dropDownloadUrls(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(dropDownloadUrls);
+  if (typeof value === 'string' && PREAUTH_URL.test(value)) return '[redacted]';
   if (value !== null && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value)
-        .filter(([key]) => key !== DOWNLOAD_URL_KEY)
+        .filter(([key]) => !DOWNLOAD_URL_KEYS.has(key))
         .map(([key, nested]) => [key, dropDownloadUrls(nested)])
     );
   }
@@ -46,12 +55,14 @@ function dropDownloadUrls(value: unknown): unknown {
 }
 
 function stripPreauthenticatedUrls(text: string): string {
-  if (!text.includes(DOWNLOAD_URL_KEY)) return text;
+  if (!/downloadUrl|thumbnails|tempauth=/i.test(text)) return text;
   try {
     return JSON.stringify(dropDownloadUrls(JSON.parse(text)));
   } catch {
     // Not JSON: never hand a pre-authenticated link over, even partially.
-    return text.replace(/"@microsoft\.graph\.downloadUrl"\s*:\s*"[^"]*"/g, '"redacted":""');
+    return text
+      .replace(/"@(microsoft\.graph|content)\.downloadUrl"\s*:\s*"[^"]*"/g, '"redacted":""')
+      .replace(/https?:\/\/[^\s"']*[?&]tempauth=[^\s"']*/gi, '[redacted]');
   }
 }
 
