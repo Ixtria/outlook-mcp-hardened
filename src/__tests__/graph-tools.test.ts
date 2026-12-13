@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { z } from 'zod';
 
 // HARDENED: zod 4 no longer exposes .description on an optional() wrapper; read the
-// description the way MCP clients receive it (JSON Schema).
+// description from its JSON Schema (draft 2020-12; the SDK emits draft-7, same
+// description placement for these non-nullable fields).
 const descriptionOf = (schema: z.ZodTypeAny): string | undefined => {
   const json = z.toJSONSchema(z.object({ k: schema })) as {
     properties?: Record<string, { description?: string }>;
