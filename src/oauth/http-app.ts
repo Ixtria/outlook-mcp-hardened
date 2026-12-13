@@ -45,7 +45,11 @@ import {
   type TokenVerifier,
 } from '../lib/microsoft-auth.js';
 import { resolveClientIp } from '../lib/trust-proxy.js';
-import { allRegisteredRedirectUris, allRegisteredScopes } from './registered-clients.js';
+import {
+  allRegisteredRedirectUris,
+  allRegisteredScopes,
+  getRegisteredClient,
+} from './registered-clients.js';
 import {
   createAuthorizeHandler,
   createRegisterHandler,
@@ -259,7 +263,12 @@ export function createHardenedOAuthApp(deps: HardenedOAuthAppDeps): HardenedOAut
     calendar: !!options.enableWrite,
   };
 
+  // Throws on a malformed OUTLOOK_MCP_CHATGPT_REDIRECT_URIS — fail at boot,
+  // never widen the allowlist (cf. registered-clients.ts, docs/CHATGPT.md).
   const allowedRedirectUris = allRegisteredRedirectUris();
+  logger.info('OAuth registered clients admitted', {
+    chatgpt_admitted: getRegisteredClient('chatgpt') !== undefined,
+  });
   const registeredScopesString = [...allRegisteredScopes()].join(' ');
 
   const oauthProvider = new MicrosoftOAuthProvider(authManager, secrets);
