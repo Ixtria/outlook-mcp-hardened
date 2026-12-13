@@ -41,6 +41,21 @@ export function generateMcpTools(openApiSpec, outputDir) {
 
     clientCode = clientCode.replace(/\.strict\(\)/g, '.passthrough()');
 
+    // HARDENED (#53): zod 4 applies a `.default()` nested under `.partial()` when
+    // the key is absent (zod 3 did not). Graph spec defaults such as
+    // `SaveToSentItems` / `SendResponse` = false would then be injected into
+    // request bodies, while Graph's own server-side default is true. Never let
+    // the client invent a value the caller did not send.
+    clientCode = clientCode.replace(
+      /\.default\((?:true|false|null|-?\d+(?:\.\d+)?|'[^']*'|"[^"]*")\)/g,
+      ''
+    );
+    if (/\.default\(/.test(clientCode)) {
+      throw new Error(
+        'generate-mcp-tools: a .default(...) survived the strip; inspect client.ts (#53).'
+      );
+    }
+
     console.log('Stripping unused errors arrays from endpoint definitions...');
     // I didn't make up this crazy regex myself; you know who did. It seems works though.
     clientCode = clientCode.replace(/,?\s*errors:\s*\[[\s\S]*?],?(?=\s*})/g, '');
