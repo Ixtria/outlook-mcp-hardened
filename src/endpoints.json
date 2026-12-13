@@ -493,5 +493,67 @@
       "MailboxSettings.ReadWrite"
     ],
     "llmTip": "Updates mailbox settings. Common use: configure Out-of-Office (automatic replies). Body example: { automaticRepliesSetting: { status: 'scheduled', scheduledStartDateTime: { dateTime: '2026-03-28T17:00:00', timeZone: 'Eastern Standard Time' }, scheduledEndDateTime: { dateTime: '2026-04-01T08:00:00', timeZone: 'Eastern Standard Time' }, internalReplyMessage: 'I am OOO.', externalReplyMessage: 'I am out of office.' } }. Status values: disabled, alwaysEnabled, scheduled."
+  },
+  {
+    "pathPattern": "/me/contacts",
+    "method": "get",
+    "toolName": "list-outlook-contacts",
+    "scopes": [
+      "Contacts.Read"
+    ],
+    "llmTip": "Lists the user's Outlook contacts (read-only). To find a contact, $filter only supports startswith() \u2014 e.g. $filter=startswith(displayName,'Mar') \u2014 contains() and eq on emailAddresses do not work. Use $search as alternative for broader matching. Use $select=id,displayName,emailAddresses,mobilePhone,businessPhones,companyName to reduce response size."
+  },
+  {
+    "pathPattern": "/me/contacts/{contact-id}",
+    "method": "get",
+    "toolName": "get-outlook-contact",
+    "scopes": [
+      "Contacts.Read"
+    ]
+  },
+  {
+    "pathPattern": "/me/drives",
+    "method": "get",
+    "toolName": "list-drives",
+    "scopes": [
+      "Files.Read"
+    ],
+    "llmTip": "Lists the user's OneDrive drives (read-only). Use the returned drive id with the other OneDrive tools."
+  },
+  {
+    "pathPattern": "/drives/{drive-id}/root",
+    "method": "get",
+    "toolName": "get-drive-root-item",
+    "scopes": [
+      "Files.Read"
+    ],
+    "llmTip": "Gets the root folder of a drive. Use its id as driveItem-id with list-folder-files to browse the drive."
+  },
+  {
+    "pathPattern": "/drives/{drive-id}/items/{driveItem-id}/children",
+    "method": "get",
+    "toolName": "list-folder-files",
+    "scopes": [
+      "Files.Read"
+    ],
+    "llmTip": "Lists the files and folders inside a folder (read-only). Use $select=id,name,size,lastModifiedDateTime,folder,file,webUrl to reduce response size."
+  },
+  {
+    "pathPattern": "/drives/{drive-id}/items/{driveItem-id}",
+    "method": "get",
+    "toolName": "get-drive-item",
+    "scopes": [
+      "Files.Read"
+    ],
+    "llmTip": "Gets metadata for a file or folder: name, size, lastModifiedDateTime, createdBy, webUrl, file (mimeType, hashes), folder (childCount), parentReference. Does not return file content: reading file content is not available in this server."
+  },
+  {
+    "pathPattern": "/drives/{drive-id}/search(q='{q}')",
+    "method": "get",
+    "toolName": "search-onedrive-files",
+    "scopes": [
+      "Files.Read"
+    ],
+    "llmTip": "Searches for files in a drive by name or content. The q parameter searches file names, metadata, and file content. Returns matching driveItems with id, name, webUrl, size, lastModifiedDateTime. Use list-drives first to get the drive-id."
   }
 ]

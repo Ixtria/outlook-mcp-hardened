@@ -169,6 +169,10 @@ class GraphClient {
       method: options.method || 'GET',
       headers,
       body: options.body,
+      // HARDENED (ADR-0005, contradictoire 2026-12-12): never follow a 3xx.
+      // The egress guard only sees the first URL; a Graph redirect (e.g. a
+      // driveItem /content 302 to *.sharepoint.com) would leave the allowlist.
+      redirect: 'error',
     });
   }
 

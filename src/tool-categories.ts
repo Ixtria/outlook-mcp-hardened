@@ -5,9 +5,10 @@ export interface ToolCategory {
   requiresOrgMode?: boolean;
 }
 
-// HARDENED: presets reduced to mail + calendar only. Upstream presets for
-// files/excel/teams/sharepoint/contacts/tasks/onenote/search/users have been
-// removed in sync with the endpoints.json filtering (see PLAN.md §8).
+// HARDENED: presets reduced to mail + calendar, plus read-only contacts and
+// files since ADR-0005. Upstream presets for excel/teams/sharepoint/tasks/
+// onenote/search/users have been removed in sync with the endpoints.json
+// filtering (see PLAN.md §8).
 export const TOOL_CATEGORIES: Record<string, ToolCategory> = {
   mail: {
     name: 'mail',
@@ -19,10 +20,21 @@ export const TOOL_CATEGORIES: Record<string, ToolCategory> = {
     pattern: /calendar|event/i,
     description: 'Calendar and event management',
   },
+  // HARDENED (ADR-0005): read-only contacts and OneDrive presets.
+  contacts: {
+    name: 'contacts',
+    pattern: /contact/i,
+    description: 'Outlook contacts (read-only)',
+  },
+  files: {
+    name: 'files',
+    pattern: /drive|folder-files/i,
+    description: 'OneDrive files: list, search, metadata (read-only)',
+  },
   all: {
     name: 'all',
     pattern: /.*/,
-    description: 'All available tools (mail + calendar)',
+    description: 'All available tools (mail + calendar + contacts + files)',
   },
 };
 
