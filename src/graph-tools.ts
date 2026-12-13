@@ -881,7 +881,7 @@ export function registerDiscoveryTools(
     {
       tool_name: z.string().describe('Name of the tool to execute (e.g., "list-mail-messages")'),
       parameters: z
-        .record(z.any())
+        .record(z.string(), z.any()) // HARDENED: zod 4 requires an explicit key schema
         .describe('Parameters to pass to the tool as key-value pairs')
         .optional(),
     },
